@@ -1,0 +1,37 @@
+# Baut die Installer für Windows und Mac und veröffentlicht sie als GitHub-Release.
+# Start: GitHub → Actions → "Neue Version veröffentlichen" → "Run workflow".
+# Vorher in package.json die Versionsnummer erhöhen (z. B. 1.0.0 → 1.0.1).
+name: Neue Version veröffentlichen
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - name: Windows-Installer bauen und veröffentlichen
+        shell: bash
+        run: npx electron-builder --win --publish always -c.publish.provider=github -c.publish.owner=${{ github.repository_owner }} -c.publish.repo=${{ github.event.repository.name }} -c.publish.releaseType=release
+
+  mac:
+    needs: windows
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - name: Mac-Programm bauen und veröffentlichen
+        run: npx electron-builder --mac --publish always -c.publish.provider=github -c.publish.owner=${{ github.repository_owner }} -c.publish.repo=${{ github.event.repository.name }} -c.publish.releaseType=release
